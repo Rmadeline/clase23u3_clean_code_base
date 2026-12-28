@@ -1,24 +1,44 @@
 import java.util.Locale;
 
 public class ProcesadorPedidos {
-    // TODO 1: Refactorizar nombres confusos y dividir este metodo extenso en metodos cortos y cohesivos:
-    // - calcularSubtotal(Pedido pedido)
-    // - calcularDescuento(Pedido pedido, double subtotal)  [15% si VIP; 8% si cantidad >= 5; sino 0]
-    // - formatearResumen(Pedido pedido, double totalFinal) [formato Locale.US]
-    // Mantener la firma publica procesar(Pedido pedido) para preservar compatibilidad con Main.java.
-    public String procesar(Pedido p) {
-        double s = p.getCantidad() * p.getPrecioUnitario();
-        double d = 0.0;
-        if (p.isEsVip()) {
-            d = s * 0.15;
-        } else {
-            if (p.getCantidad() >= 5) {
-                d = s * 0.08;
-            }
+
+    private static final double DESCUENTO_VIP = 0.15;
+    private static final double DESCUENTO_MAYORISTA = 0.08;
+    private static final int CANTIDAD_MINIMA_MAYORISTA = 5;
+    private static final double TASA_IMPUESTO = 0.15;
+
+    public String procesar(Pedido pedido) {
+        double subtotal = calcularSubtotal(pedido);
+        double descuento = calcularDescuento(pedido, subtotal);
+        double baseImponible = subtotal - descuento;
+        double impuesto = baseImponible * TASA_IMPUESTO;
+        double totalFinal = baseImponible + impuesto;
+
+        return formatearResumen(pedido, totalFinal);
+    }
+
+    private double calcularSubtotal(Pedido pedido) {
+        return pedido.getCantidad() * pedido.getPrecioUnitario();
+    }
+
+    private double calcularDescuento(Pedido pedido, double subtotal) {
+        if (pedido.isEsVip()) {
+            return subtotal * DESCUENTO_VIP;
         }
-        double n = s - d;
-        double i = n * 0.15;
-        double t = n + i;
-        return String.format(Locale.US, "Pedido %s (%s) -> Total=%.2f", p.getCodigo(), p.getCliente(), t);
+        if (pedido.getCantidad() >= CANTIDAD_MINIMA_MAYORISTA) {
+            return subtotal * DESCUENTO_MAYORISTA;
+        }
+        return 0.0;
+    }
+
+    private String formatearResumen(Pedido pedido, double totalFinal) {
+        return String.format(
+                Locale.US,
+                "Pedido %s (%s) -> Total=%.2f",
+                pedido.getCodigo(),
+                pedido.getCliente(),
+                totalFinal
+        );
     }
 }
+
